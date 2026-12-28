@@ -1,8 +1,0 @@
-[functions.callsign-login]
-verify_jwt = false
-
-[functions.admin-create-user]
-verify_jwt = true
-
-[functions.admin-attach-user]
-verify_jwt = true
