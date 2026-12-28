@@ -15,7 +15,7 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">TB</span><div><b>TASK BOARD</b><small>HYBRID PLANNER · v1.8</small></div></div>
+      <div class="brand"><span class="brand-mark">TB</span><div><b>TASK BOARD</b><small>HYBRID PLANNER · v1.9</small></div></div>
       <nav>
         <button class="nav-item active" data-view="board">▦ <span>Дошка завдань</span></button>
         <button class="nav-item" data-view="personnel">♙ <span>Особовий склад</span></button>
@@ -68,9 +68,9 @@
       <div class="account-panel">
         <div class="eyebrow">ЗАХИЩЕНИЙ ДОСТУП · SUPABASE</div>
         <h2>Вхід до TASK BOARD</h2>
-        <p class="muted">Введіть email і пароль, які надав адміністратор.</p>
+        <p class="muted">Увійдіть за email і паролем, які адміністратор додав у Supabase Authentication.</p>
         <form id="authForm" class="page-form">
-          <label>Email<input type="email" id="authEmail" required autocomplete="username" placeholder="name@example.com"></label>
+          <label>Email<input type="email" id="authEmail" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
           <label>Пароль<input type="password" id="authPassword" required minlength="8" autocomplete="current-password" placeholder="Ваш пароль"></label>
           <button type="submit" class="primary-btn full">Увійти</button>
         </form>
@@ -100,10 +100,10 @@
       <div id="accountAdminSection" class="account-panel hidden">
         <div class="eyebrow">КЕРУВАННЯ СПІЛЬНОЮ ДОШКОЮ</div>
         <h2>Адміністративна панель</h2>
-        <p class="muted">Акаунти створюються адміністратором у Supabase Authentication → Users. Для надання доступу використовуйте запрошення нижче.</p>
+        <p class="muted">Створення облікових записів, керування учасниками та запрошеннями.</p>
         <div id="adminTools" class="admin-tools">
-          <div class="admin-subtitle">ЯК ДОДАТИ УЧАСНИКА</div>
-          <p class="muted">1. Створіть акаунт у Supabase → Authentication → Users. 2. Створіть одноразове запрошення нижче. 3. Передайте учаснику код. Після входу за email і паролем він введе код на екрані входу.</p>
+          <div class="admin-subtitle">ДОДАВАННЯ УЧАСНИКІВ</div>
+          <p class="muted">1. Створіть користувачу акаунт у Supabase → Authentication → Users (email і пароль). 2. Створіть нижче одноразовий код запрошення. 3. Передайте користувачу код. Після входу він введе його на екрані авторизації.</p>
           <div class="admin-subtitle">УЧАСНИКИ ДОШКИ</div><div id="memberList" class="member-list"><span class="muted">Завантаження…</span></div>
           <div class="admin-subtitle">ЗАПРОШЕННЯ</div><div id="inviteList" class="member-list"></div>
           <div class="admin-subtitle">ЗАПРОШЕННЯ ЗА КОДОМ</div>
