@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#202820">
+  <meta name="description" content="TASK BOARD — offline-first task planner">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="./style.css">
+  <title>TASK BOARD</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">TB</span><div><b>TASK BOARD</b><small>HYBRID PLANNER · v1.8</small></div></div>
+      <nav>
+        <button class="nav-item active" data-view="board">▦ <span>Дошка завдань</span></button>
+        <button class="nav-item" data-view="personnel">♙ <span>Особовий склад</span></button>
+        <button class="nav-item" data-view="calendar">▦ <span>Календар</span></button>
+        <button class="nav-item" data-view="stats">◫ <span>Статистика</span></button>
+        <button class="nav-item" data-view="archive">▤ <span>Архів</span></button>
+        <button class="nav-item" data-view="login">⇥ <span>Вхід</span></button>
+        <button class="nav-item" data-view="account">♙ <span>Особистий акаунт</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sync-card"><span class="status-dot" id="connectionDot"></span><div><b id="connectionLabel">Локальний режим</b><small id="syncLabel">Дані зберігаються на пристрої</small></div></div>
+        <button class="outline-btn full" id="authButton">Увійти</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">ПЛАНУВАННЯ ТА КОНТРОЛЬ</div><h1 id="pageTitle">Дошка завдань</h1></div>
+        <div class="top-actions"><input id="searchInput" class="search" placeholder="Пошук завдань…"><button class="primary-btn" id="addTaskBtn">＋ Нове завдання</button><button class="primary-btn hidden" id="addPersonBtn">＋ Додати запис</button></div>
+      </header>
+      <section class="summary-grid" id="summaryGrid">
+        <article class="metric"><small>УСЬОГО ЗАВДАНЬ</small><strong id="totalCount">0</strong></article>
+        <article class="metric"><small>У РОБОТІ</small><strong id="activeCount">0</strong></article>
+        <article class="metric"><small>ТЕРМІНОВІ</small><strong id="urgentCount">0</strong></article>
+        <article class="metric"><small>ВИКОНАНО</small><strong id="doneCount">0</strong></article>
+      </section>
+      <section id="boardView" class="view">
+        <div class="view-heading"><div><h2>Поточні завдання</h2><p>Керуйте завданнями за статусами</p></div><span class="local-tag">OFFLINE FIRST</span></div>
+        <div class="board" id="board"></div>
+      </section>
+      <section id="personnelView" class="view hidden">
+        <div class="view-heading"><div><h2>Облік особового складу</h2><p>Загальні лічильники та персональні записи</p></div><span class="local-tag">ЛОКАЛЬНИЙ ОБЛІК</span></div>
+        <div class="personnel-metrics" id="personnelMetrics"></div>
+        <div class="personnel-toolbar"><input id="personnelSearch" class="search" placeholder="Пошук за позивним…"><span class="muted">Натисніть картку для редагування</span></div>
+        <div id="personnelList" class="personnel-grid"></div>
+      </section>
+      <section id="calendarView" class="view hidden">
+        <div class="view-heading"><div><h2>Календар дедлайнів</h2><p>Завдання, згруповані за датою завершення</p></div></div>
+        <div id="calendarList" class="calendar-list"></div>
+      </section>
+      <section id="statsView" class="view hidden">
+        <div class="view-heading"><div><h2>Статистика</h2><p>Поточний стан завдань</p></div></div>
+        <div id="statsPanel" class="stats-panel"></div>
+      </section>
+      <section id="archiveView" class="view hidden">
+        <div class="view-heading"><div><h2>Архів</h2><p>Завдання, які перенесені до архіву</p></div></div>
+        <div id="archiveList" class="archive-list"></div>
+      </section>
+  <section id="loginView" class="view hidden">
+    <div class="account-wrap">
+      <div class="account-panel">
+        <div class="eyebrow">ЗАХИЩЕНИЙ ДОСТУП · SUPABASE</div>
+        <h2>Вхід до TASK BOARD</h2>
+        <p class="muted">Введіть позивний і пароль, які надав адміністратор.</p>
+        <form id="authForm" class="page-form">
+          <label>Позивний<input type="text" id="authCallsign" required maxlength="40" autocomplete="username" placeholder="Ваш позивний"></label>
+          <label>Пароль<input type="password" id="authPassword" required minlength="8" autocomplete="current-password" placeholder="Ваш пароль"></label>
+          <button type="submit" class="primary-btn full">Увійти</button>
+        </form>
+        <p id="authStatus" class="muted">Не виконано вхід</p>
+        <p id="authMessage" class="muted" role="status"></p>
+        <div class="join-box">
+          <div class="admin-subtitle">ДОСТУП ЗА ЗАПРОШЕННЯМ</div>
+          <label>Код запрошення<input id="inviteCodeInput" maxlength="16" placeholder="Введіть код адміністратора"></label>
+          <button type="button" class="outline-btn full" id="acceptInviteBtn">Приєднатися за кодом</button>
+        </div>
+        <button type="button" class="text-btn" id="loginHomeBtn">← Повернутися на головну</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="accountView" class="view hidden">
+    <div class="view-heading"><div><h2>Особистий акаунт</h2><p>Профіль та налаштування доступу</p></div><button class="outline-btn" id="accountHomeBtn">← На головну</button></div>
+    <div class="account-wrap">
+      <div class="account-panel">
+        <div class="eyebrow">ОСОБИСТИЙ ПРОФІЛЬ</div>
+        <div class="profile-card">
+          <div class="profile-avatar" id="profileAvatar">TB</div>
+          <div><h2 id="profileCallsign">Гість</h2><p class="muted" id="profileRole">Не виконано вхід</p><span class="local-tag" id="profileConnection">ЛОКАЛЬНИЙ РЕЖИМ</span></div>
+        </div>
+        <div class="profile-actions"><button type="button" class="outline-btn" id="accountBoardBtn">Повернутися на дошку</button><button type="button" class="text-btn hidden" id="signOutBtn">Вийти з акаунта</button></div>
+      </div>
+      <div id="accountAdminSection" class="account-panel hidden">
+        <div class="eyebrow">КЕРУВАННЯ СПІЛЬНОЮ ДОШКОЮ</div>
+        <h2>Адміністративна панель</h2>
+        <p class="muted">Створення облікових записів, керування учасниками та запрошеннями.</p>
+        <div id="adminTools" class="admin-tools">
+          <div class="admin-subtitle">СТВОРИТИ УЧАСНИКА</div>
+          <label>Позивний<input id="newUserCallsign" maxlength="40" placeholder="Унікальний позивний"></label>
+          <label>Тимчасовий пароль<input id="newUserPassword" type="password" minlength="8" placeholder="Мінімум 8 символів"></label>
+          <button type="button" class="primary-btn full" id="createUserBtn">Створити акаунт і надати доступ</button>
+          <div class="admin-subtitle">ДОДАТИ ІСНУЮЧИЙ АКАУНТ ІЗ SUPABASE DASHBOARD</div>
+          <p class="muted">Введіть email користувача з Authentication → Users та призначте позивний.</p>
+          <label>Email користувача<input id="existingUserEmail" type="email" placeholder="user@domain.com"></label>
+          <label>Позивний<input id="existingUserCallsign" maxlength="40" placeholder="Унікальний позивний"></label>
+          <button type="button" class="outline-btn full" id="attachUserBtn">Додати до спільної дошки</button>
+          <div class="admin-subtitle">УЧАСНИКИ ДОШКИ</div><div id="memberList" class="member-list"><span class="muted">Завантаження…</span></div>
+          <div class="admin-subtitle">ЗАПРОШЕННЯ</div><div id="inviteList" class="member-list"></div>
+          <div class="admin-subtitle">ЗАПРОШЕННЯ ЗА КОДОМ</div>
+          <button type="button" class="outline-btn full" id="createInviteBtn">＋ Створити одноразовий код</button>
+          <div id="inviteResult" class="invite-result hidden"></div>
+        </div>
+      </div>
+      <p id="accountMessage" class="muted"></p>
+    </div>
+  </section>
+
+      <footer> TASK BOARD · Локальне збереження + спільна дошка та хмарна синхронізація через Supabase.</footer>
+    </main>
+  </div>
+
+  <dialog id="taskDialog">
+    <form id="taskForm" method="dialog">
+      <div class="dialog-head"><div><div class="eyebrow">КАРТКА ЗАВДАННЯ</div><h2 id="dialogTitle">Нове завдання</h2></div><button type="button" class="icon-btn" id="closeDialog">✕</button></div>
+      <input type="hidden" id="taskId">
+      <label>Назва завдання<input id="taskTitle" required maxlength="140" placeholder="Наприклад: Підготувати звіт"></label>
+      <label>Опис<textarea id="taskDescription" rows="3" placeholder="Деталі та примітки"></textarea></label>
+      <div class="form-grid">
+        <label>Статус<select id="taskStatus"><option value="planned">Заплановано</option><option value="todo">До виконання</option><option value="progress">У процесі</option><option value="review">На перевірці</option><option value="done">Виконано</option></select></label>
+        <label>Пріоритет<select id="taskPriority"><option value="low">Низький</option><option value="medium" selected>Середній</option><option value="high">Високий</option><option value="urgent">Терміновий</option></select></label>
+      </div>
+      <div class="form-grid">
+        <label>Відповідальний<input id="taskAssignee" placeholder="Ім’я / позивний"></label>
+        <label>Дедлайн<input id="taskDeadline" type="date"></label>
+      </div>
+      <label>Коментар / примітка<input id="taskComment" placeholder="Необов’язкова примітка"></label>
+      <div class="dialog-actions"><button type="button" class="outline-btn" id="cancelDialog">Скасувати</button><button type="submit" class="primary-btn">Зберегти</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="personDialog"><form id="personForm" method="dialog">
+    <div class="dialog-head"><div><div class="eyebrow">ОБЛІКОВИЙ ЗАПИС</div><h2 id="personDialogTitle">Новий запис</h2></div><button type="button" class="icon-btn" id="closePerson">✕</button></div>
+    <input type="hidden" id="personId"><label>Позивний<input id="personName" required maxlength="60" placeholder="Введіть позивний"></label>
+    <label>Статус<select id="personStatus"><option value="available">В наявності</option><option value="duty">Наряд</option><option value="trip">На виїзді</option><option value="dayoff">Вихідний</option><option value="leave">Відпустка</option><option value="other">Інший / не вказано</option></select></label>
+    <div class="form-grid" id="dayoffDates"><label>Вихідний — з<input id="dayoffFrom" type="date"></label><label>Вихідний — по<input id="dayoffTo" type="date"></label></div>
+    <div class="form-grid" id="leaveDates"><label>Відпустка — з<input id="leaveFrom" type="date"></label><label>Відпустка — по<input id="leaveTo" type="date"></label></div>
+    <div class="dialog-actions"><button type="button" class="outline-btn" id="deletePerson">Видалити</button><button type="button" class="outline-btn" id="cancelPerson">Скасувати</button><button type="submit" class="primary-btn">Зберегти</button></div>
+  </form></dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <script src="./db.js"></script>
+  <script src="./sync.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
