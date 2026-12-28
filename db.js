@@ -1,6 +1,0 @@
-(function(){
- const DB_NAME="task-board-db",TASKS="tasks",PEOPLE="people",VERSION=2;
- function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,VERSION);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(TASKS)){const s=db.createObjectStore(TASKS,{keyPath:"id"});s.createIndex("updatedAt","updatedAt");}if(!db.objectStoreNames.contains(PEOPLE)){const s=db.createObjectStore(PEOPLE,{keyPath:"id"});s.createIndex("name","name");}};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
- async function run(store,mode,fn){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(store,mode),req=fn(tx.objectStore(store));tx.oncomplete=()=>resolve(req?.result);tx.onerror=()=>reject(tx.error);});}
- window.TaskDB={all:()=>run(TASKS,"readonly",s=>s.getAll()),put:t=>run(TASKS,"readwrite",s=>s.put(t)),remove:id=>run(TASKS,"readwrite",s=>s.delete(id)),peopleAll:()=>run(PEOPLE,"readonly",s=>s.getAll()),peoplePut:p=>run(PEOPLE,"readwrite",s=>s.put(p)),peopleRemove:id=>run(PEOPLE,"readwrite",s=>s.delete(id)),clearAll:async()=>{await run(TASKS,"readwrite",s=>s.clear());await run(PEOPLE,"readwrite",s=>s.clear())}};
-})();
