@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#202820">
-  <meta name="description" content="TASK BOARD — offline-first task planner">
+  <meta name="description" content="Спільна дошка завдань">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="./style.css">
-  <title>TASK BOARD</title>
+  <title>Дошка завдань</title>
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">TB</span><div><b>TASK BOARD</b><small>HYBRID PLANNER · v1.9</small></div></div>
+      <div class="brand"><span class="brand-mark">TB</span><div><b>TASK BOARD</b></div></div>
       <nav>
         <button class="nav-item active" data-view="board">▦ <span>Дошка завдань</span></button>
         <button class="nav-item" data-view="personnel">♙ <span>Особовий склад</span></button>
@@ -33,7 +33,7 @@
     <main class="main">
       <header class="topbar">
         <div><div class="eyebrow">ПЛАНУВАННЯ ТА КОНТРОЛЬ</div><h1 id="pageTitle">Дошка завдань</h1></div>
-        <div class="top-actions"><input id="searchInput" class="search" placeholder="Пошук завдань…"><button class="primary-btn" id="addTaskBtn">＋ Нове завдання</button><button class="primary-btn hidden" id="addPersonBtn">＋ Додати запис</button></div>
+        <div class="top-actions"><input id="searchInput" class="search" placeholder="Пошук завдань…"><button class="primary-btn" id="addTaskBtn">＋ Нове завдання</button><button class="primary-btn hidden" id="addPersonBtn">＋ Додати запис</button><button type="button" class="menu-trigger" id="openMenuBtn" aria-label="Відкрити меню">☰</button></div>
       </header>
       <section class="summary-grid" id="summaryGrid">
         <article class="metric"><small>УСЬОГО ЗАВДАНЬ</small><strong id="totalCount">0</strong></article>
@@ -68,7 +68,7 @@
       <div class="account-panel">
         <div class="eyebrow">ЗАХИЩЕНИЙ ДОСТУП · SUPABASE</div>
         <h2>Вхід до TASK BOARD</h2>
-        <p class="muted">Увійдіть за email і паролем, які адміністратор додав у Supabase Authentication.</p>
+        <p class="muted">Увійдіть за email і паролем.</p>
         <form id="authForm" class="page-form">
           <label>Email<input type="email" id="authEmail" required maxlength="254" autocomplete="email" placeholder="name@example.com"></label>
           <label>Пароль<input type="password" id="authPassword" required minlength="8" autocomplete="current-password" placeholder="Ваш пароль"></label>
@@ -81,13 +81,12 @@
           <label>Код запрошення<input id="inviteCodeInput" maxlength="16" placeholder="Введіть код адміністратора"></label>
           <button type="button" class="outline-btn full" id="acceptInviteBtn">Приєднатися за кодом</button>
         </div>
-        <button type="button" class="text-btn" id="loginHomeBtn">← Повернутися на головну</button>
       </div>
     </div>
   </section>
 
   <section id="accountView" class="view hidden">
-    <div class="view-heading"><div><h2>Особистий акаунт</h2><p>Профіль та налаштування доступу</p></div><button class="outline-btn" id="accountHomeBtn">← На головну</button></div>
+    <div class="view-heading"><div><h2>Особистий акаунт</h2><p>Профіль та налаштування доступу</p></div></div>
     <div class="account-wrap">
       <div class="account-panel">
         <div class="eyebrow">ОСОБИСТИЙ ПРОФІЛЬ</div>
@@ -115,9 +114,30 @@
     </div>
   </section>
 
-      <footer> TASK BOARD · Локальне збереження + спільна дошка та хмарна синхронізація через Supabase.</footer>
     </main>
   </div>
+
+  <div class="menu-backdrop hidden" id="menuBackdrop"></div>
+  <aside class="profile-drawer" id="profileDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-profile">
+        <div class="profile-avatar" id="drawerAvatar">TB</div>
+        <div><b id="drawerCallsign">Гість</b><small id="drawerRole">Не виконано вхід</small></div>
+      </div>
+      <button type="button" class="icon-btn drawer-close" id="closeMenuBtn" aria-label="Закрити меню">✕</button>
+    </div>
+    <div class="drawer-status"><span class="status-dot" id="drawerStatusDot"></span><span id="drawerStatusText">Локальний режим</span></div>
+    <nav class="drawer-nav">
+      <button type="button" class="drawer-item" data-drawer-view="board">▦ <span>Дошка завдань</span></button>
+      <button type="button" class="drawer-item" data-drawer-view="personnel">♙ <span>Особовий склад</span></button>
+      <button type="button" class="drawer-item" data-drawer-view="calendar">▦ <span>Календар</span></button>
+      <button type="button" class="drawer-item" data-drawer-view="stats">◫ <span>Статистика</span></button>
+      <button type="button" class="drawer-item" data-drawer-view="archive">▤ <span>Архів</span></button>
+      <button type="button" class="drawer-item" data-drawer-view="account">⚙ <span>Профіль та доступ</span></button>
+      <button type="button" class="drawer-item" data-drawer-view="login">⇥ <span>Вхід</span></button>
+    </nav>
+    <button type="button" class="outline-btn full drawer-signout hidden" id="drawerSignOutBtn">Вийти з акаунта</button>
+  </aside>
 
   <dialog id="taskDialog">
     <form id="taskForm" method="dialog">

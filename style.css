@@ -33,3 +33,17 @@
 #loginView .join-box{margin-top:3px}
 #loginView .text-btn{justify-self:start}
 @media(max-width:600px){.account-wrap{margin:10px auto}.account-panel{padding:15px;border-radius:11px}.profile-card{align-items:flex-start}.profile-avatar{width:46px;height:46px}.profile-actions>*{flex:1}.profile-actions .text-btn{flex:0 0 auto}}
+
+
+/* v2.1 — responsive right-side profile menu and cleaner home */
+.menu-trigger{display:grid;place-items:center;width:43px;height:43px;flex:none;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);font-size:20px}
+.menu-backdrop{position:fixed;inset:0;background:#050906b8;backdrop-filter:blur(3px);z-index:80}
+.profile-drawer{position:fixed;z-index:81;right:0;top:0;height:100dvh;width:min(340px,88vw);padding:20px;background:#1d251e;border-left:1px solid var(--line);box-shadow:-20px 0 60px #0006;transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.profile-drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.drawer-profile{display:flex;align-items:center;gap:11px;min-width:0}.drawer-profile b{display:block;font-size:14px;overflow-wrap:anywhere}.drawer-profile small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.drawer-profile .profile-avatar{width:45px;height:45px;border-radius:13px;font-size:14px}
+.drawer-status{display:flex;align-items:center;gap:9px;padding:11px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:11px}
+.drawer-nav{display:grid;gap:6px}.drawer-item{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;text-align:left;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text);font:inherit}.drawer-item span{font-size:13px}.drawer-item:hover,.drawer-item:focus-visible{background:#303d2e;border-color:var(--line);outline:none}.drawer-signout{margin-top:auto}
+@media(max-width:900px){.sidebar{display:none}.app-shell{display:block}.main{padding:18px clamp(12px,3vw,22px)}.topbar{display:flex;flex-direction:row;align-items:center;justify-content:space-between}.topbar>div:first-child{min-width:0}.top-actions{width:auto;justify-content:flex-end;align-items:center}.top-actions .search{max-width:210px}.menu-trigger{order:5}}
+@media(max-width:600px){.main{padding:14px 11px 28px}.topbar{gap:9px;margin-bottom:17px}.topbar .eyebrow{font-size:8px;letter-spacing:1px}h1{font-size:20px;line-height:1.2}.top-actions{gap:7px;flex-wrap:nowrap}.top-actions .search{display:none!important}.top-actions .primary-btn{padding:10px 11px;font-size:11px;white-space:nowrap}.menu-trigger{width:40px;height:40px;font-size:18px}.summary-grid{margin-bottom:18px}.view-heading h2{font-size:16px}.view-heading p{font-size:10px}.account-wrap{margin:8px auto}.profile-drawer{padding:17px}.drawer-item{padding:12px}.board{gap:7px}}
+@media(max-width:390px){.top-actions .primary-btn{font-size:10px;padding:9px}.top-actions{gap:5px}.menu-trigger{width:37px;height:37px}}

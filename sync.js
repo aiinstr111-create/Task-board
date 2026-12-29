@@ -11,14 +11,16 @@
  const personRow=p=>({id:p.id,user_id:session.user.id,workspace_id:workspaceId,created_by:session.user.id,callsign:p.callsign||p.name||'',status:p.status,dayoff_from:p.dayoffFrom||null,dayoff_to:p.dayoffTo||null,leave_from:p.leaveFrom||null,leave_to:p.leaveTo||null,archived:!!p.archived,updated_at:p.updatedAt||new Date().toISOString()});
  async function upsert(table,row){const {c}=requireSession();const {error}=await c.from(table).upsert(row,{onConflict:'id'});if(error)throw error;}
  async function pull(){const {c}=requireSession();const [t,p]=await Promise.all([c.from('tasks').select('*').eq('workspace_id',workspaceId).order('updated_at',{ascending:false}),c.from('people').select('*').eq('workspace_id',workspaceId).order('updated_at',{ascending:false})]);if(t.error)throw t.error;if(p.error)throw p.error;return {tasks:t.data||[],people:p.data||[]};}
- async function syncAll(localTasks,localPeople){const {c}=requireSession();if(!navigator.onLine)throw Error('Немає інтернету');if(syncBusy) return pull();syncBusy=true;try{let cloud=await pull();const marker='task-board-initial-sync-'+workspaceId;const initial=!localStorage.getItem(marker)&&workspaceRole==='admin';const newer=(l,r)=>!r||new Date(l.updatedAt||0).getTime()>new Date(r.updated_at||0).getTime();
-  // First-time admin migration, then timestamp-based reconciliation on every sync.
-  const shouldPush=(local,remote)=>newer(local,remote)||(initial&&!remote);
+ async function syncAll(localTasks,localPeople){const {c}=requireSession();if(!navigator.onLine)throw Error('Немає інтернету');if(syncBusy) return pull();syncBusy=true;try{let cloud=await pull();const marker='task-board-workspace-ready-'+workspaceId;const known=localStorage.getItem(marker)==='1';const initialAdminMigration=!known&&workspaceRole==='admin';const newer=(l,r)=>!r||new Date(l.updatedAt||0).getTime()>new Date(r.updated_at||0).getTime();
+  // On a fresh member device, Supabase is authoritative. The first admin sync
+  // migrates existing local records; after the workspace is known, local edits
+  // are reconciled by updated_at and uploaded normally.
+  const shouldPush=(local,remote)=>known&&newer(local,remote)||(initialAdminMigration&&!remote);
   const tw=(localTasks||[]).filter(x=>shouldPush(x,cloud.tasks.find(r=>r.id===x.id))).map(taskRow);
   const pw=(localPeople||[]).filter(x=>shouldPush(x,cloud.people.find(r=>r.id===x.id))).map(personRow);
   if(tw.length){const {error}=await c.from('tasks').upsert(tw,{onConflict:'id'});if(error)throw error;}
   if(pw.length){const {error}=await c.from('people').upsert(pw,{onConflict:'id'});if(error)throw error;}
-  if(initial)localStorage.setItem(marker,'1');return await pull();
+  localStorage.setItem(marker,'1');return await pull();
  }finally{syncBusy=false;}}
  function stopRealtime(){if(realtimeChannel&&client){client.removeChannel(realtimeChannel).catch(()=>{});realtimeChannel=null;}if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
  function startRealtime(cb){const {c}=requireSession();realtimeCallback=cb||realtimeCallback;stopRealtime();const ws=workspaceId;if(!ws)return;

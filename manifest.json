@@ -1,7 +1,7 @@
 {
-  "name": "TASK BOARD — Hybrid Planner v1.9",
-  "short_name": "TASK BOARD",
-  "description": "Компактна дошка завдань та адміністративний облік",
+  "name": "Дошка завдань",
+  "short_name": "Дошка",
+  "description": "Спільна дошка завдань",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
