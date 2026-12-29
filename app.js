@@ -80,7 +80,31 @@ $("authButton").onclick=()=>showView(TaskSync.isSignedIn()?"account":"login");
 $("loginHomeBtn").onclick=()=>showView("board");$("accountHomeBtn").onclick=()=>showView("board");$("accountBoardBtn").onclick=()=>showView("board");
 $("authForm").onsubmit=async e=>{e.preventDefault();if(!TaskSync.configured()){$("authMessage").textContent="Спочатку заповніть config.js";return}try{await TaskSync.signIn($("authEmail").value,$("authPassword").value);$("authMessage").textContent="Вхід успішний. Синхронізуємо дані…";updateAuthUi();await tryCloudPull();updateConnection();showView("account");toast("Вхід виконано")}catch(err){$("authMessage").textContent=err.message}};
 $("signOutBtn").onclick=async()=>{try{await TaskSync.signOut();$("authMessage").textContent="Ви вийшли з облікового запису";updateAuthUi();updateConnection();showView("login")}catch(e){$("accountMessage").textContent=e.message}};
-$("createInviteBtn").onclick=async()=>{try{const inv=await TaskSync.createInvite();const link=location.origin+location.pathname+"?invite="+encodeURIComponent(inv.code);$("inviteResult").classList.remove("hidden");$("inviteResult").innerHTML=`Код запрошення<code>${esc(inv.code)}</code><div>Посилання: ${esc(link)}</div><button type="button" class="outline-btn full" id="copyInviteBtn">Копіювати посилання</button><small>Код діє 7 днів і може бути використаний один раз.</small>`;$("copyInviteBtn").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("Посилання скопійовано")}catch(e){toast("Скопіюйте посилання вручну")}};await renderWorkspaceAdmin()}catch(e){$("accountMessage").textContent=e.message}};
+$("createInviteBtn").onclick=async()=>{
+  try{
+    const inv=await TaskSync.createInvite();
+    $("inviteResult").classList.remove("hidden");
+    $("inviteResult").innerHTML=`
+      <div>Код запрошення</div>
+      <code>${esc(inv.code)}</code>
+      <button type="button" class="outline-btn full" id="copyInviteBtn">
+        Копіювати ID запрошення
+      </button>
+      <small>Код діє 7 днів і може бути використаний один раз.</small>
+    `;
+    $("copyInviteBtn").onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(inv.code);
+        toast("ID запрошення скопійовано");
+      }catch(e){
+        toast("Скопіюйте ID вручну");
+      }
+    };
+    await renderWorkspaceAdmin();
+  }catch(e){
+    $("accountMessage").textContent=e.message;
+  }
+};
 $("acceptInviteBtn").onclick=async()=>{const code=$("inviteCodeInput").value.trim();if(!code){$("authMessage").textContent="Введіть код запрошення";return}if(!TaskSync.isSignedIn()){$("authMessage").textContent="Спочатку увійдіть за email і паролем, потім прийміть запрошення";return}try{await TaskSync.acceptInvite(code);await TaskDB.clearAll();tasks=[];people=[];const data=await TaskSync.pull();for(const r of data.tasks)await TaskDB.put(taskFromCloud(r));for(const r of data.people)await TaskDB.peoplePut(personFromCloud(r));tasks=await TaskDB.all();people=await TaskDB.peopleAll();render();updateAuthUi();$("authMessage").textContent="Ви приєдналися до спільної дошки";toast("Доступ до дошки отримано")}catch(e){$("authMessage").textContent=e.message}};
 const inviteFromUrl=new URLSearchParams(location.search).get("invite");if(inviteFromUrl){$("inviteCodeInput").value=inviteFromUrl;showView("login");}
 
