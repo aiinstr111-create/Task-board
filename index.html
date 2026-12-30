@@ -154,7 +154,7 @@
         <label>Дедлайн<input id="taskDeadline" type="date"></label>
       </div>
       <label>Коментар / примітка<input id="taskComment" placeholder="Необов’язкова примітка"></label>
-      <div class="dialog-actions"><button type="button" class="outline-btn" id="deleteTask">Видалити</button><button type="button" class="outline-btn" id="cancelDialog">Скасувати</button><button type="submit" class="primary-btn">Зберегти</button></div>
+      <div class="dialog-actions"><button type="button" class="danger-btn" id="deleteTask" title="Остаточно видалити завдання">Видалити завдання</button><button type="button" class="outline-btn" id="cancelDialog">Скасувати</button><button type="submit" class="primary-btn">Зберегти</button></div>
     </form>
   </dialog>
 
@@ -164,7 +164,7 @@
     <label>Статус<select id="personStatus"><option value="available">В наявності</option><option value="duty">Наряд</option><option value="trip">На виїзді</option><option value="dayoff">Вихідний</option><option value="leave">Відпустка</option><option value="other">Інший / не вказано</option></select></label>
     <div class="form-grid" id="dayoffDates"><label>Вихідний — з<input id="dayoffFrom" type="date"></label><label>Вихідний — по<input id="dayoffTo" type="date"></label></div>
     <div class="form-grid" id="leaveDates"><label>Відпустка — з<input id="leaveFrom" type="date"></label><label>Відпустка — по<input id="leaveTo" type="date"></label></div>
-    <div class="dialog-actions"><button type="button" class="outline-btn" id="deletePerson">Видалити</button><button type="button" class="outline-btn" id="cancelPerson">Скасувати</button><button type="submit" class="primary-btn">Зберегти</button></div>
+    <div class="dialog-actions"><button type="button" class="danger-btn" id="deletePerson" title="Остаточно видалити запис">Видалити запис</button><button type="button" class="outline-btn" id="cancelPerson">Скасувати</button><button type="submit" class="primary-btn">Зберегти</button></div>
   </form></dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
