@@ -11,17 +11,22 @@
  const personRow=p=>({id:p.id,user_id:session.user.id,workspace_id:workspaceId,created_by:session.user.id,callsign:p.callsign||p.name||'',status:p.status,dayoff_from:p.dayoffFrom||null,dayoff_to:p.dayoffTo||null,leave_from:p.leaveFrom||null,leave_to:p.leaveTo||null,archived:!!p.archived,updated_at:p.updatedAt||new Date().toISOString()});
  async function upsert(table,row){const {c}=requireSession();const {error}=await c.from(table).upsert(row,{onConflict:'id'});if(error)throw error;}
  async function pull(){const {c}=requireSession();const [t,p]=await Promise.all([c.from('tasks').select('*').eq('workspace_id',workspaceId).order('updated_at',{ascending:false}),c.from('people').select('*').eq('workspace_id',workspaceId).order('updated_at',{ascending:false})]);if(t.error)throw t.error;if(p.error)throw p.error;return {tasks:t.data||[],people:p.data||[]};}
- async function syncAll(localTasks,localPeople){const {c}=requireSession();if(!navigator.onLine)throw Error('Немає інтернету');if(syncBusy) return pull();syncBusy=true;try{let cloud=await pull();const marker='task-board-workspace-ready-'+workspaceId;const known=localStorage.getItem(marker)==='1';const initialAdminMigration=!known&&workspaceRole==='admin';const newer=(l,r)=>!r||new Date(l.updatedAt||0).getTime()>new Date(r.updated_at||0).getTime();
-  // On a fresh member device, Supabase is authoritative. The first admin sync
-  // migrates existing local records; after the workspace is known, local edits
-  // are reconciled by updated_at and uploaded normally.
-  const shouldPush=(local,remote)=>known&&newer(local,remote)||(initialAdminMigration&&!remote);
-  const tw=(localTasks||[]).filter(x=>shouldPush(x,cloud.tasks.find(r=>r.id===x.id))).map(taskRow);
-  const pw=(localPeople||[]).filter(x=>shouldPush(x,cloud.people.find(r=>r.id===x.id))).map(personRow);
+ async function syncAll(localTasks,localPeople){const {c}=requireSession();if(!navigator.onLine)throw Error('Немає інтернету');if(syncBusy) return pull();syncBusy=true;try{
+  // Process queued deletions before pulling. A deleted cloud row must never be
+  // recreated from an old IndexedDB copy on another device.
+  const queueKey='task-board-delete-queue-'+workspaceId;let queue=[];try{queue=JSON.parse(localStorage.getItem(queueKey)||'[]')}catch{}
+  for(const item of queue){const {error}=await c.from(item.table).delete().eq('id',item.id).eq('workspace_id',workspaceId);if(error)throw error;}
+  if(queue.length)localStorage.removeItem(queueKey);
+  const tw=(localTasks||[]).filter(x=>x._pendingSync).map(taskRow);
+  const pw=(localPeople||[]).filter(x=>x._pendingSync).map(personRow);
   if(tw.length){const {error}=await c.from('tasks').upsert(tw,{onConflict:'id'});if(error)throw error;}
   if(pw.length){const {error}=await c.from('people').upsert(pw,{onConflict:'id'});if(error)throw error;}
-  localStorage.setItem(marker,'1');return await pull();
+  for(const x of (localTasks||[]).filter(x=>x._pendingSync)){delete x._pendingSync;}
+  for(const x of (localPeople||[]).filter(x=>x._pendingSync)){delete x._pendingSync;}
+  return await pull();
  }finally{syncBusy=false;}}
+ function enqueueDelete(table,id){const key='task-board-delete-queue-'+workspaceId;let q=[];try{q=JSON.parse(localStorage.getItem(key)||'[]')}catch{};if(!q.some(x=>x.table===table&&x.id===id))q.push({table,id});localStorage.setItem(key,JSON.stringify(q));}
+ async function deleteRecord(table,id){const {c}=requireSession();enqueueDelete(table,id);if(!navigator.onLine)return;const key='task-board-delete-queue-'+workspaceId;const {error}=await c.from(table).delete().eq('id',id).eq('workspace_id',workspaceId);if(error)throw error;let q=[];try{q=JSON.parse(localStorage.getItem(key)||'[]')}catch{};q=q.filter(x=>!(x.table===table&&x.id===id));if(q.length)localStorage.setItem(key,JSON.stringify(q));else localStorage.removeItem(key);}
  function stopRealtime(){if(realtimeChannel&&client){client.removeChannel(realtimeChannel).catch(()=>{});realtimeChannel=null;}if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
  function startRealtime(cb){const {c}=requireSession();realtimeCallback=cb||realtimeCallback;stopRealtime();const ws=workspaceId;if(!ws)return;
   realtimeChannel=c.channel('workspace-live-'+ws)
@@ -37,8 +42,8 @@
   signIn:async(email,password)=>{const c=init();const {data,error}=await c.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;session=data.session;await ensureWorkspace();return session;},
   resetPassword:async(email)=>{const c=init();const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;},
   signOut:async()=>{const c=init();stopRealtime();if(c){const {error}=await c.auth.signOut();if(error)throw error;}session=null;workspaceId=null;workspaceRole=null;},
-  push:t=>upsert('tasks',taskRow(t)),pushPerson:p=>upsert('people',personRow(p)),
-  deletePerson:async id=>{const {c}=requireSession();const {error}=await c.from('people').update({archived:true,updated_at:new Date().toISOString()}).eq('id',id).eq('workspace_id',workspaceId);if(error)throw error;},
+  push:async t=>{await upsert('tasks',taskRow(t));},pushPerson:async p=>{await upsert('people',personRow(p));},
+  deleteTask:id=>deleteRecord('tasks',id),deletePerson:id=>deleteRecord('people',id),
   pull,syncAll,startRealtime,stopRealtime,isSignedIn:()=>!!session,getUser:()=>session?.user||null,getWorkspace:()=>({id:workspaceId,role:workspaceRole}),
   createInvite:async()=>{const {c}=requireSession();const {data,error}=await c.rpc('create_workspace_invite');if(error)throw error;return data;},
   acceptInvite:async(code)=>{const c=init();if(!c||!session)throw Error('Спочатку увійдіть');const {data,error}=await c.rpc('accept_workspace_invite',{p_code:code.trim().toUpperCase()});if(error)throw error;workspaceId=data;workspaceRole='member';localStorage.setItem(ACTIVE_WS_KEY,workspaceId);return data;},
