@@ -11,22 +11,15 @@
  const personRow=p=>({id:p.id,user_id:session.user.id,workspace_id:workspaceId,created_by:session.user.id,callsign:p.callsign||p.name||'',status:p.status,dayoff_from:p.dayoffFrom||null,dayoff_to:p.dayoffTo||null,leave_from:p.leaveFrom||null,leave_to:p.leaveTo||null,archived:!!p.archived,updated_at:p.updatedAt||new Date().toISOString()});
  async function upsert(table,row){const {c}=requireSession();const {error}=await c.from(table).upsert(row,{onConflict:'id'});if(error)throw error;}
  async function pull(){const {c}=requireSession();const [t,p]=await Promise.all([c.from('tasks').select('*').eq('workspace_id',workspaceId).order('updated_at',{ascending:false}),c.from('people').select('*').eq('workspace_id',workspaceId).order('updated_at',{ascending:false})]);if(t.error)throw t.error;if(p.error)throw p.error;return {tasks:t.data||[],people:p.data||[]};}
- async function syncAll(localTasks,localPeople){const {c}=requireSession();if(!navigator.onLine)throw Error('Немає інтернету');if(syncBusy) return pull();syncBusy=true;try{
-  // Process queued deletions before pulling. A deleted cloud row must never be
-  // recreated from an old IndexedDB copy on another device.
-  const queueKey='task-board-delete-queue-'+workspaceId;let queue=[];try{queue=JSON.parse(localStorage.getItem(queueKey)||'[]')}catch{}
-  for(const item of queue){const {error}=await c.from(item.table).delete().eq('id',item.id).eq('workspace_id',workspaceId);if(error)throw error;}
-  if(queue.length)localStorage.removeItem(queueKey);
-  const tw=(localTasks||[]).filter(x=>x._pendingSync).map(taskRow);
-  const pw=(localPeople||[]).filter(x=>x._pendingSync).map(personRow);
-  if(tw.length){const {error}=await c.from('tasks').upsert(tw,{onConflict:'id'});if(error)throw error;}
-  if(pw.length){const {error}=await c.from('people').upsert(pw,{onConflict:'id'});if(error)throw error;}
-  for(const x of (localTasks||[]).filter(x=>x._pendingSync)){delete x._pendingSync;}
-  for(const x of (localPeople||[]).filter(x=>x._pendingSync)){delete x._pendingSync;}
-  return await pull();
- }finally{syncBusy=false;}}
- function enqueueDelete(table,id){const key='task-board-delete-queue-'+workspaceId;let q=[];try{q=JSON.parse(localStorage.getItem(key)||'[]')}catch{};if(!q.some(x=>x.table===table&&x.id===id))q.push({table,id});localStorage.setItem(key,JSON.stringify(q));}
- async function deleteRecord(table,id){const {c}=requireSession();enqueueDelete(table,id);if(!navigator.onLine)return;const key='task-board-delete-queue-'+workspaceId;const {error}=await c.from(table).delete().eq('id',id).eq('workspace_id',workspaceId);if(error)throw error;let q=[];try{q=JSON.parse(localStorage.getItem(key)||'[]')}catch{};q=q.filter(x=>!(x.table===table&&x.id===id));if(q.length)localStorage.setItem(key,JSON.stringify(q));else localStorage.removeItem(key);}
+ const pendingKey=()=>`task-board-pending-${workspaceId}`;
+ function readPending(){try{return JSON.parse(localStorage.getItem(pendingKey())||'[]')}catch(_){return []}}
+ function writePending(items){localStorage.setItem(pendingKey(),JSON.stringify(items));}
+ function queueOperation(op){const items=readPending();items.push(op);writePending(items);}
+ async function applyOperation(op){const {c}=requireSession();if(op.kind==='upsert'){const {error}=await c.from(op.table).upsert(op.row,{onConflict:'id'});if(error)throw error;}else{const {error}=await c.from(op.table).delete().eq('id',op.id).eq('workspace_id',workspaceId);if(error)throw error;}}
+ async function flushPending(){if(!navigator.onLine)return;const items=readPending();const remaining=[];for(let i=0;i<items.length;i++){try{await applyOperation(items[i]);}catch(e){remaining.push(...items.slice(i));break;}}writePending(remaining);}
+ async function syncAll(){requireSession();if(!navigator.onLine)throw Error('Немає інтернету');if(syncBusy)return pull();syncBusy=true;try{await flushPending();return await pull();}finally{syncBusy=false;}}
+ async function saveRow(table,row){requireSession();const op={kind:'upsert',table,row};if(!navigator.onLine){queueOperation(op);return;}try{await applyOperation(op);}catch(e){queueOperation(op);throw e;}}
+ async function deleteRow(table,id){requireSession();const op={kind:'delete',table,id};if(!navigator.onLine){queueOperation(op);return;}try{await applyOperation(op);}catch(e){queueOperation(op);throw e;}}
  function stopRealtime(){if(realtimeChannel&&client){client.removeChannel(realtimeChannel).catch(()=>{});realtimeChannel=null;}if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
  function startRealtime(cb){const {c}=requireSession();realtimeCallback=cb||realtimeCallback;stopRealtime();const ws=workspaceId;if(!ws)return;
   realtimeChannel=c.channel('workspace-live-'+ws)
@@ -42,8 +35,8 @@
   signIn:async(email,password)=>{const c=init();const {data,error}=await c.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;session=data.session;await ensureWorkspace();return session;},
   resetPassword:async(email)=>{const c=init();const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;},
   signOut:async()=>{const c=init();stopRealtime();if(c){const {error}=await c.auth.signOut();if(error)throw error;}session=null;workspaceId=null;workspaceRole=null;},
-  push:async t=>{await upsert('tasks',taskRow(t));},pushPerson:async p=>{await upsert('people',personRow(p));},
-  deleteTask:id=>deleteRecord('tasks',id),deletePerson:id=>deleteRecord('people',id),
+  push:t=>saveRow('tasks',taskRow(t)),pushPerson:p=>saveRow('people',personRow(p)),
+  deleteTask:id=>deleteRow('tasks',id),deletePerson:id=>deleteRow('people',id),
   pull,syncAll,startRealtime,stopRealtime,isSignedIn:()=>!!session,getUser:()=>session?.user||null,getWorkspace:()=>({id:workspaceId,role:workspaceRole}),
   createInvite:async()=>{const {c}=requireSession();const {data,error}=await c.rpc('create_workspace_invite');if(error)throw error;return data;},
   acceptInvite:async(code)=>{const c=init();if(!c||!session)throw Error('Спочатку увійдіть');const {data,error}=await c.rpc('accept_workspace_invite',{p_code:code.trim().toUpperCase()});if(error)throw error;workspaceId=data;workspaceRole='member';localStorage.setItem(ACTIVE_WS_KEY,workspaceId);return data;},
