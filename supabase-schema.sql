@@ -25,6 +25,8 @@ create table if not exists public.tasks (
  assignee text not null default '',
  deadline text,
  comment text not null default '',
+ checklist jsonb not null default '[]'::jsonb,
+ status_before_checklist text,
  archived boolean not null default false,
  updated_at timestamptz not null default now(),
  created_at timestamptz not null default now()
@@ -237,3 +239,7 @@ BEGIN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.people;
   END IF;
 END $$;
+
+-- TASK BOARD v2.4 checklist columns for existing installations
+alter table public.tasks add column if not exists checklist jsonb not null default '[]'::jsonb;
+alter table public.tasks add column if not exists status_before_checklist text;

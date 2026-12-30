@@ -154,6 +154,12 @@
         <label>Дедлайн<input id="taskDeadline" type="date"></label>
       </div>
       <label>Коментар / примітка<input id="taskComment" placeholder="Необов’язкова примітка"></label>
+      <section class="checklist-editor" aria-label="Пункти виконання">
+        <div class="checklist-editor-head"><b>Пункти виконання</b><span id="checklistCount" class="muted">0 пунктів</span></div>
+        <div id="checklistEditor" class="checklist-editor-list"></div>
+        <div class="checklist-add-row"><input id="checklistNewItem" maxlength="180" placeholder="Наприклад: Підготувати інформацію"><button type="button" class="outline-btn" id="addChecklistItem">＋ Додати</button></div>
+        <p class="muted checklist-hint">Завдання автоматично стане «Виконано», коли всі пункти будуть позначені.</p>
+      </section>
       <div class="dialog-actions"><button type="button" class="danger-btn" id="deleteTask" title="Остаточно видалити завдання">Видалити завдання</button><button type="button" class="outline-btn" id="cancelDialog">Скасувати</button><button type="submit" class="primary-btn">Зберегти</button></div>
     </form>
   </dialog>
